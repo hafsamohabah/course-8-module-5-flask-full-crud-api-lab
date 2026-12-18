@@ -1,6 +1,8 @@
+
 from flask import Flask, jsonify, request
 
 app = Flask(__name__)
+
 
 # Simulated data
 class Event:
@@ -11,44 +13,92 @@ class Event:
     def to_dict(self):
         return {"id": self.id, "title": self.title}
 
-# In-memory "database"
+
+# In-memory database
 events = [
     Event(1, "Tech Meetup"),
     Event(2, "Python Workshop")
 ]
 
-# TODO: Task 1 - Define the Problem
-# Create a new event from JSON input
+
+# Helper function to find an event by ID
+def find_event(event_id):
+    for event in events:
+        if event.id == event_id:
+            return event
+    return None
+
+
+# GET / - Welcome message
+@app.route("/", methods=["GET"])
+def home():
+    return jsonify({"message": "Welcome to the Events API!"}), 200
+
+
+# GET /events - Retrieve all events
+@app.route("/events", methods=["GET"])
+def get_events():
+    return jsonify([event.to_dict() for event in events]), 200
+
+
+# POST /events - Create a new event
 @app.route("/events", methods=["POST"])
 def create_event():
-    # TODO: Task 2 - Design and Develop the Code
+    data = request.get_json(silent=True)
 
-    # TODO: Task 3 - Implement the Loop and Process Each Element
+    # Validate incoming JSON
+    if not isinstance(data, dict):
+        return jsonify({"error": "Request body must contain valid JSON."}), 400
 
-    # TODO: Task 4 - Return and Handle Results
-    pass
+    title = data.get("title")
 
-# TODO: Task 1 - Define the Problem
-# Update the title of an existing event
+    if not isinstance(title, str) or not title.strip():
+        return jsonify({"error": "A valid event title is required."}), 400
+
+    # Generate a new unique ID
+    new_id = max((event.id for event in events), default=0) + 1
+
+    new_event = Event(new_id, title.strip())
+    events.append(new_event)
+
+    return jsonify(new_event.to_dict()), 201
+
+
+# PATCH /events/<id> - Update an existing event
 @app.route("/events/<int:event_id>", methods=["PATCH"])
 def update_event(event_id):
-    # TODO: Task 2 - Design and Develop the Code
+    data = request.get_json(silent=True)
 
-    # TODO: Task 3 - Implement the Loop and Process Each Element
+    if not isinstance(data, dict):
+        return jsonify({"error": "Request body must contain valid JSON."}), 400
 
-    # TODO: Task 4 - Return and Handle Results
-    pass
+    title = data.get("title")
 
-# TODO: Task 1 - Define the Problem
-# Remove an event from the list
+    if not isinstance(title, str) or not title.strip():
+        return jsonify({"error": "A valid event title is required."}), 400
+
+    event = find_event(event_id)
+
+    if event is None:
+        return jsonify({"error": "Event not found."}), 404
+
+    event.title = title.strip()
+
+    return jsonify(event.to_dict()), 200
+
+
+# DELETE /events/<id> - Delete an existing event
 @app.route("/events/<int:event_id>", methods=["DELETE"])
 def delete_event(event_id):
-    # TODO: Task 2 - Design and Develop the Code
+    event = find_event(event_id)
 
-    # TODO: Task 3 - Implement the Loop and Process Each Element
+    if event is None:
+        return jsonify({"error": "Event not found."}), 404
 
-    # TODO: Task 4 - Return and Handle Results
-    pass
+    events.remove(event)
+
+    return "", 204
+
 
 if __name__ == "__main__":
     app.run(debug=True)
